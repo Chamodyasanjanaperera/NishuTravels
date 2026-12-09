@@ -61,18 +61,26 @@ async function writeLocalStore(reviews: Review[]): Promise<void> {
 export async function listReviews(options?: {includeHidden?: boolean}): Promise<Review[]> {
   const supabase = getSupabaseAdmin();
   if (supabase) {
-    let query = supabase
-      .from("reviews")
-      .select("*")
-      .order("created_at", {ascending: false});
+    try {
+      let query = supabase
+        .from("reviews")
+        .select("*")
+        .order("created_at", {ascending: false});
 
-    if (!options?.includeHidden) {
-      query = query.eq("visible", true);
+      if (!options?.includeHidden) {
+        query = query.eq("visible", true);
+      }
+
+      const {data, error} = await query;
+      if (error) {
+        console.error("[reviews-store] Supabase listReviews error:", error.message);
+        return [];
+      }
+      return ((data ?? []) as ReviewRow[]).map(rowToReview);
+    } catch (err) {
+      console.error("[reviews-store] Supabase listReviews exception:", err);
+      return [];
     }
-
-    const {data, error} = await query;
-    if (error) throw new Error(`Supabase listReviews failed: ${error.message}`);
-    return ((data ?? []) as ReviewRow[]).map(rowToReview);
   }
 
   const all = await readLocalStore();

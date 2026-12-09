@@ -113,10 +113,15 @@ async function readLocalStore(): Promise<Tour[]> {
     if (Array.isArray(parsed)) return parsed;
   } catch (err: unknown) {
     if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
-      throw err;
+      console.error("[tours-store] Local read failed:", err);
+      return defaultTours;
     }
   }
-  await writeLocalStore(defaultTours);
+  try {
+    await writeLocalStore(defaultTours);
+  } catch {
+    // Ignore read-only filesystem (e.g. Vercel serverless)
+  }
   return defaultTours;
 }
 
@@ -130,23 +135,30 @@ async function writeLocalStore(items: Tour[]): Promise<void> {
 export async function listTours(): Promise<Tour[]> {
   const supabase = getSupabaseAdmin();
   if (supabase) {
-    const {data, error} = await supabase
-      .from("tours")
-      .select("*")
-      .order("sort_order", {ascending: true})
-      .order("created_at", {ascending: true});
+    try {
+      const {data, error} = await supabase
+        .from("tours")
+        .select("*")
+        .order("sort_order", {ascending: true})
+        .order("created_at", {ascending: true});
 
-    if (error) throw new Error(`Supabase listTours failed: ${error.message}`);
+      if (error) {
+        console.error("[tours-store] Supabase listTours error:", error.message);
+        return defaultTours;
+      }
 
-    if (!data || data.length === 0) {
-      // Seed default tours on first run
-      const seedRows = defaultTours.map((t, i) => tourToRow(t, i));
-      const {error: seedError} = await supabase.from("tours").upsert(seedRows, {onConflict: "slug"});
-      if (seedError) throw new Error(`Supabase seedTours failed: ${seedError.message}`);
+      if (!data || data.length === 0) {
+        const seedRows = defaultTours.map((t, i) => tourToRow(t, i));
+        const {error: seedError} = await supabase.from("tours").upsert(seedRows, {onConflict: "slug"});
+        if (seedError) console.error("[tours-store] Supabase seedTours error:", seedError.message);
+        return defaultTours;
+      }
+
+      return (data as TourRow[]).map(rowToTour);
+    } catch (err) {
+      console.error("[tours-store] Supabase listTours exception:", err);
       return defaultTours;
     }
-
-    return (data as TourRow[]).map(rowToTour);
   }
 
   return readLocalStore();
@@ -155,14 +167,22 @@ export async function listTours(): Promise<Tour[]> {
 export async function getTourBySlug(slug: string): Promise<Tour | null> {
   const supabase = getSupabaseAdmin();
   if (supabase) {
-    const {data, error} = await supabase
-      .from("tours")
-      .select("*")
-      .eq("slug", slug)
-      .maybeSingle();
+    try {
+      const {data, error} = await supabase
+        .from("tours")
+        .select("*")
+        .eq("slug", slug)
+        .maybeSingle();
 
-    if (error) throw new Error(`Supabase getTourBySlug failed: ${error.message}`);
-    return data ? rowToTour(data as TourRow) : null;
+      if (error) {
+        console.error("[tours-store] Supabase getTourBySlug error:", error.message);
+        return defaultTours.find((t) => t.slug === slug) ?? null;
+      }
+      return data ? rowToTour(data as TourRow) : defaultTours.find((t) => t.slug === slug) ?? null;
+    } catch (err) {
+      console.error("[tours-store] Supabase getTourBySlug exception:", err);
+      return defaultTours.find((t) => t.slug === slug) ?? null;
+    }
   }
 
   const all = await readLocalStore();

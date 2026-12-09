@@ -122,10 +122,15 @@ async function readLocalStore(): Promise<GalleryPhoto[]> {
     if (Array.isArray(parsed)) return parsed;
   } catch (err: unknown) {
     if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
-      throw err;
+      console.error("[gallery-store] Local read failed:", err);
+      return DEFAULT_GALLERY;
     }
   }
-  await writeLocalStore(DEFAULT_GALLERY);
+  try {
+    await writeLocalStore(DEFAULT_GALLERY);
+  } catch {
+    // Ignore read-only filesystem (e.g. Vercel serverless)
+  }
   return DEFAULT_GALLERY;
 }
 
@@ -139,33 +144,44 @@ async function writeLocalStore(items: GalleryPhoto[]): Promise<void> {
 export async function listGalleryPhotos(): Promise<GalleryPhoto[]> {
   const supabase = getSupabaseAdmin();
   if (supabase) {
-    const {data, error} = await supabase
-      .from("gallery_photos")
-      .select("*")
-      .order("created_at", {ascending: false});
-
-    if (error) throw new Error(`Supabase listGalleryPhotos failed: ${error.message}`);
-
-    if (!data || data.length === 0) {
-      const seedRows = DEFAULT_GALLERY.map((item) => ({
-        title: item.title,
-        category: item.category,
-        location: item.location,
-        src: item.src,
-        alt: item.alt,
-        is_illustration: Boolean(item.isIllustration),
-        created_at: item.createdAt,
-      }));
-      const {data: inserted, error: seedErr} = await supabase
+    try {
+      const {data, error} = await supabase
         .from("gallery_photos")
-        .insert(seedRows)
         .select("*")
         .order("created_at", {ascending: false});
-      if (seedErr) throw new Error(`Supabase seedGallery failed: ${seedErr.message}`);
-      return ((inserted ?? []) as GalleryRow[]).map(rowToPhoto);
-    }
 
-    return (data as GalleryRow[]).map(rowToPhoto);
+      if (error) {
+        console.error("[gallery-store] Supabase listGalleryPhotos error:", error.message);
+        return DEFAULT_GALLERY;
+      }
+
+      if (!data || data.length === 0) {
+        const seedRows = DEFAULT_GALLERY.map((item) => ({
+          title: item.title,
+          category: item.category,
+          location: item.location,
+          src: item.src,
+          alt: item.alt,
+          is_illustration: Boolean(item.isIllustration),
+          created_at: item.createdAt,
+        }));
+        const {data: inserted, error: seedErr} = await supabase
+          .from("gallery_photos")
+          .insert(seedRows)
+          .select("*")
+          .order("created_at", {ascending: false});
+        if (seedErr) {
+          console.error("[gallery-store] Supabase seedGallery error:", seedErr.message);
+          return DEFAULT_GALLERY;
+        }
+        return ((inserted ?? []) as GalleryRow[]).map(rowToPhoto);
+      }
+
+      return (data as GalleryRow[]).map(rowToPhoto);
+    } catch (err) {
+      console.error("[gallery-store] Supabase listGalleryPhotos exception:", err);
+      return DEFAULT_GALLERY;
+    }
   }
 
   const all = await readLocalStore();
