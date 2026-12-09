@@ -1,5 +1,5 @@
 export const business = {
-  name: "Nishaka Private Tours",
+  name: "Nishu Travels",
   tagline: "Discover Sri Lanka. Travel Your Way.",
   instagram: "https://www.instagram.com/ni_ki_a_sulan/",
   instagramHandle: "@ni_ki_a_sulan",
@@ -9,6 +9,10 @@ export const business = {
 
 const configuredNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.trim() ?? "";
 export const whatsappNumber = /^[1-9]\d{6,14}$/.test(configuredNumber) ? configuredNumber : "";
+export const displayPhone = whatsappNumber === "94770643535"
+  ? "+94 77 064 3535"
+  : whatsappNumber ? `+${whatsappNumber}` : "";
+export const telUrl = whatsappNumber ? `tel:+${whatsappNumber}` : null;
 
 export function whatsappUrl(message: string) {
   return whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}` : null;

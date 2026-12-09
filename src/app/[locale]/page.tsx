@@ -1,10 +1,11 @@
-import {useCopy} from "@/i18n/copy";
+import {getCopy} from "@/i18n/server";
 import {Link} from "@/i18n/navigation";
 import Image from "next/image";
 import {Hero} from "@/components/Hero";
 import {SectionHeading} from "@/components/SectionHeading";
-import {TourCard} from "@/components/TourCard";
+import {TourShowcase} from "@/components/TourShowcase";
 import {DestinationStories} from "@/components/DestinationStories";
+import {TrustStrip, HowBookingWorks} from "@/components/TrustAndBooking";
 import {Reveal} from "@/components/TravelMotion";
 import {PlannerPreview} from "@/components/PlannerPreview";
 import {VehicleShowcase} from "@/components/VehicleShowcase";
@@ -12,19 +13,22 @@ import {Testimonials} from "@/components/Testimonials";
 import {FAQ} from "@/components/FAQ";
 import {WhatsAppButton} from "@/components/WhatsAppButton";
 import {photos} from "@/data/photos";
-import {tours} from "@/data/tours";
+import {listTours} from "@/lib/tours-store";
 import {pageMetadata} from "@/lib/seo";
 import "./home.css";
 
-export function generateMetadata() { return pageMetadata("Sri Lanka Private Tours & Driver", "Discover Sri Lanka with Nishaka, a private driver and tour guide. Explore sample routes, custom van tours and airport transfers.", "/"); }
+export const dynamic = "force-dynamic";
 
-export default function Home() {
-  const copy = useCopy();
+export function generateMetadata() { return pageMetadata("Sri Lanka Private Tours & Driver", "Discover Sri Lanka with Nishu Travels and Nishaka, your local private driver and tour guide. Explore sample routes, custom van tours and airport transfers.", "/"); }
+
+export default async function Home() {
+  const [copy, liveTours] = await Promise.all([getCopy(), listTours()]);
   return <div className="home-editorial">
-    <Hero home photo={photos.hero} eyebrow={copy("Private driver-guided tours in Sri Lanka")} title={<>{copy("Discover Sri Lanka.")}<br /><em>{copy("Travel Your Way.")}</em></>} description={copy("Ancient cities, tea-covered hills and Indian Ocean shores. Discover the island at your own pace with Nishaka, your local private driver and guide.")}>
+    <Hero home photo={photos.hero} eyebrow={copy("Nishu Travels · Private Sri Lanka tours")} title={<>{copy("Discover Sri Lanka.")}<br /><em>{copy("Travel Your Way.")}</em></>} description={copy("Ancient cities, tea-covered hills and Indian Ocean shores. Discover the island at your own pace with Nishaka, your local private driver and guide.")}>
       <Link className="button button-gold" href="/trip-planner">{copy("Open Trip Planner")}</Link>
       <a className="button button-light" href="#destinations">{copy("Explore Sri Lanka")}</a>
     </Hero>
+    <TrustStrip />
     <DestinationStories />
     <PlannerPreview />
 
@@ -38,9 +42,11 @@ export default function Home() {
           </div>
           <Link className="button button-outline" href="/tours">{copy("See All Tours")}</Link>
         </Reveal>
-        <div className="grid cards">{tours.slice(0,3).map((tour, index) => <Reveal key={tour.slug} className="tour-reveal" delay={index * 0.075}><TourCard tour={tour} /></Reveal>)}</div>
+        <TourShowcase items={liveTours} />
       </div>
     </section>
+
+    <HowBookingWorks />
 
     <VehicleShowcase editorial />
 

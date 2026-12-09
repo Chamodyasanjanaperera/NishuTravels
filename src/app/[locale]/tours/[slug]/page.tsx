@@ -6,22 +6,25 @@ import {Hero} from "@/components/Hero";
 import {SectionHeading} from "@/components/SectionHeading";
 import {FAQ} from "@/components/FAQ";
 import {WhatsAppButton} from "@/components/WhatsAppButton";
-import {sampleTerms, tours} from "@/data/tours";
+import {sampleTerms} from "@/data/tours";
+import {getTourBySlug} from "@/lib/tours-store";
 import {pageMetadata} from "@/lib/seo";
 
 type Props = {params: Promise<{slug: string}>};
-export const dynamicParams = false;
-export function generateStaticParams() {return tours.map(({slug}) => ({slug}));}
+export const dynamic = "force-dynamic";
+export const dynamicParams = true;
+
 export async function generateMetadata({params}: Props) {
   const {slug} = await params;
-  const tour = tours.find(item => item.slug === slug);
+  const tour = await getTourBySlug(slug);
   if (!tour) notFound();
   return pageMetadata(tour.title, tour.description, `/tours/${slug}`, tour.photo);
 }
+
 export default async function TourPage({params}: Props) {
   const copy = await getCopy();
   const {slug} = await params;
-  const tour = tours.find(item => item.slug === slug);
+  const tour = await getTourBySlug(slug);
   if (!tour) notFound();
   const enquiry = `/contact?tour=${encodeURIComponent(slug)}`;
   return <>

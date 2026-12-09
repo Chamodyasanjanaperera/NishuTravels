@@ -6,8 +6,8 @@ import {SectionHeading} from "@/components/SectionHeading";
 import {photos} from "@/data/photos";
 import {pageMetadata} from "@/lib/seo";
 
-const description = "Meet Nishaka, a Sri Lankan private driver and tour guide offering flexible trips and islandwide transfers.";
-export function generateMetadata() { return pageMetadata("About Nishaka", description, "/about", photos.portrait); }
+const description = "Meet Nishaka, founder of Nishu Travels — your Sri Lankan private driver and tour guide offering flexible trips and islandwide transfers.";
+export function generateMetadata() { return pageMetadata("About Nishu Travels & Nishaka", description, "/about", photos.portrait); }
 
 export default function AboutPage() {
   const copy = useCopy();

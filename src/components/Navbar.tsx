@@ -11,9 +11,9 @@ import {navigation} from "@/lib/business";
 
 export function Brand() {
   const copy = useCopy();
-  return <Link href="/" className="brand" aria-label={copy("Nishaka Private Tours home")}>
+  return <Link href="/" className="brand" aria-label={copy("Nishu Travels home")}>
     <span className="brand-icon"><Compass size={28} strokeWidth={1.35} aria-hidden="true" /></span>
-    <span>{copy("Nishaka")}<small>PRIVATE TOURS</small></span>
+    <span>{copy("Nishu")}<small>TRAVELS</small></span>
   </Link>;
 }
 
@@ -26,13 +26,26 @@ export function Navbar() {
   const toggle = useRef<HTMLButtonElement>(null);
   const {scrollY, scrollYProgress} = useScroll({trackContentSize: true});
   const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const lastY = useRef(0);
 
   useMotionValueEvent(scrollY, "change", (position) => {
     const pastHeroTop = position > 48;
     if (pastHeroTop !== scrolled) setScrolled(pastHeroTop);
+
+    const delta = position - lastY.current;
+    lastY.current = position;
+
+    if (open || position < 140) {
+      if (hidden) setHidden(false);
+    } else if (delta > 10 && position > 220) {
+      if (!hidden) setHidden(true);
+    } else if (delta < -6) {
+      if (hidden) setHidden(false);
+    }
   });
 
-  return <header className={home ? "nav nav-over-hero" : "nav"} data-solid={!home || scrolled || open}>
+  return <header className={home ? "nav nav-over-hero" : "nav"} data-solid={!home || scrolled || open} data-hidden={hidden && !open}>
     <motion.div className="scroll-progress" aria-hidden="true" style={{scaleX: scrollYProgress}} />
     <div className="wrap nav-inner">
       <Brand />

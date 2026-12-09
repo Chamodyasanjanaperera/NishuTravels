@@ -5,10 +5,10 @@ import {getCopy} from "@/i18n/server";
 import {locales, languageTags, routing} from "@/i18n/routing";
 import type {Metadata} from "next";
 import {Navbar} from "@/components/Navbar";
-import {Entrance} from "@/components/TravelMotion";
+import {Entrance, RouteProgressBar} from "@/components/TravelMotion";
 import {Footer} from "@/components/Footer";
 import {WhatsAppButton} from "@/components/WhatsAppButton";
-import {business, siteUrl} from "@/lib/business";
+import {business, siteUrl, whatsappNumber} from "@/lib/business";
 import "../globals.css";
 
 export async function generateMetadata({params}: {params: Promise<{locale: string}>}): Promise<Metadata> {
@@ -18,7 +18,7 @@ export async function generateMetadata({params}: {params: Promise<{locale: strin
   return {
     metadataBase: new URL(siteUrl ?? "http://localhost:3000"),
     title: {default: business.name, template: "%s | " + business.name},
-    description: copy("Plan a private Sri Lanka tour with Nishaka, a local driver and guide."),
+    description: copy("Plan a private Sri Lanka tour with Nishu Travels and Nishaka, your local driver and guide."),
   };
 }
 
@@ -33,8 +33,9 @@ export default async function RootLayout({children, params}: Readonly<{children:
   const copy = await getCopy();
   const schema = {
     "@context": "https://schema.org", "@type": "Service", name: business.name,
+    brand: {"@type": "Brand", name: business.name},
     serviceType: "Private driver-guided tours and transfers",
-    provider: {"@type": "Person", name: "Nishaka", sameAs: business.instagram},
+    provider: {"@type": "Person", name: "Nishaka", sameAs: business.instagram, ...(whatsappNumber ? {telephone: `+${whatsappNumber}`} : {})},
     areaServed: {"@type": "Country", name: business.country}, url: siteUrl,
   };
   return <html lang={languageTags[locale]}><body>
@@ -42,6 +43,7 @@ export default async function RootLayout({children, params}: Readonly<{children:
     <NextIntlClientProvider>
     <noscript><style>{".motion-content { opacity: 1 !important; transform: none !important; }"}</style></noscript>
     <a className="skip" href="#main">{copy("Skip to content")}</a>
+    <RouteProgressBar />
     <Navbar />
     <main id="main" tabIndex={-1}>{children}</main>
     <Footer />

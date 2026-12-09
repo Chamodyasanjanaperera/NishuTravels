@@ -27,7 +27,7 @@ export async function pageMetadata(title: string, description: string, path: str
   const fullTitle = `${localizedTitle} | ${business.name}`;
   const canonical = localizedPath(locale, path);
   return {
-    title: localizedTitle, description: localizedDescription,
+    title: path === "/" ? {absolute: fullTitle} : localizedTitle, description: localizedDescription,
     alternates: {canonical, languages: alternateUrls(path)},
     openGraph: {
       title: fullTitle, description: localizedDescription, siteName: business.name, type: "website", locale: socialLocales[language],
